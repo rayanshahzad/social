@@ -31,10 +31,12 @@ window.NOTES = [
     title: "About me",
     pinned: true,
     time: "9:41 AM",
-    preview: "Finishing my MSc at KAUST",
+    preview: "Building Elexint, KAUST grad",
     html: `
       <h1>About me</h1>
-      <p>I'm finishing an MSc in Technology Innovation and Entrepreneurship at KAUST. This summer I was in
+      <p>Right now I'm building <a href="#" data-open-note="projects">Elexint</a>: your own perfume, mixed by
+      a machine one weighed drop at a time.</p>
+      <p>I just finished my MSc in Technology Innovation and Entrepreneurship at KAUST. This summer I was in
       Shenzhen at Innox Academy, building hardware prototypes and the circuit boards inside them.</p>
       <p>Before that I spent almost two years at British American Tobacco as a Process Lead. My favourite win
       there was a blend recipe change that cut tobacco waste by 46%.</p>
@@ -160,9 +162,11 @@ window.AI = {
   suggestions: ["Tell me about yourself", "What are you up to now?", "What did you do at BAT?", "Squash?"],
   answers: [
     { k: ["yourself", "who are you", "about you", "introduce", "background", "hi", "hello", "hey"],
-      a: "I'm Rayan, a mechanical engineer finishing my MSc at KAUST. Before that, process lead at BAT and hardware prototyping in Shenzhen." },
-    { k: ["now", "up to", "working on", "current", "these days", "kaust", "msc", "master"],
-      a: "Finishing my MSc at KAUST this December. This summer I was building hardware prototypes in Shenzhen." },
+      a: "I'm Rayan, a mechanical engineer and KAUST grad. Right now I'm building Elexint. Before that, process lead at BAT and hardware prototyping in Shenzhen." },
+    { k: ["now", "up to", "working on", "current", "these days"],
+      a: "Building Elexint: your own perfume, mixed by a machine one weighed drop at a time." },
+    { k: ["kaust", "msc", "master", "graduat"],
+      a: "I just finished my MSc in Technology Innovation and Entrepreneurship at KAUST." },
     { k: ["bat", "british american", "tobacco", "process lead"],
       a: "Process Lead for almost two years. A recipe change that cut waste by 46%, and a touchless line with 600+ control loops." },
     { k: ["built", "projects", "project", "build", "prototype", "elexint", "hardware"],

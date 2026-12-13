@@ -495,7 +495,7 @@ I came across your portfolio and wanted to say hello.
       </section>
       <section class="li-card li-cta">
         <h3>Let's connect.</h3>
-        <p>Engineer at KAUST, ex BAT, building things on the side. Happy to talk.</p>
+        <p>KAUST grad, ex BAT, building Elexint. Happy to talk.</p>
         <a class="li-btn solid" href="${SITE.linkedin}" target="_blank" rel="noopener">Connect on LinkedIn</a>
         <a class="li-link" href="#" data-open-app="resume">View resume</a>
       </section>
