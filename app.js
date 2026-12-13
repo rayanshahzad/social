@@ -510,6 +510,93 @@ I came across your portfolio and wanted to say hello.
     if (f && !f.contains(document.activeElement)) closeWindow(f.dataset.win);
   });
 
+  /* ---------------- moving wallpaper ----------------
+     Slow desert dunes; the sky follows the visitor's local time. */
+  (function wallpaper() {
+    const cv = $("#wallpaper"); if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const RES = 1 / 3; // draw small, let CSS upscale: soft and cheap
+    let W = 0, H = 0, last = 0;
+
+    // [hour, skyTop, skyBottom, dune far, dune mid, dune near, glow]
+    const KEYS = [
+      [0,  "#0e1317", "#222b2a", "#202726", "#181e1d", "#111514", "#cfd8ff"],
+      [5,  "#141a22", "#3a3a40", "#2b2c2f", "#212225", "#17181a", "#ffd2a8"],
+      [7,  "#2b3140", "#8f8170", "#5c544d", "#46403c", "#302c2a", "#ffd9a8"],
+      [10, "#2a383a", "#6c7764", "#5a5d4b", "#47493b", "#33352b", "#fff1d0"],
+      [16, "#2b373a", "#717863", "#5c5c4a", "#48473a", "#34332a", "#fff0cc"],
+      [18, "#292533", "#8a6853", "#5a4a42", "#433739", "#2e272a", "#ffb37a"],
+      [20, "#161a24", "#3b3a44", "#2c2b31", "#212026", "#17161a", "#d9e0ff"],
+      [24, "#0e1317", "#222b2a", "#202726", "#181e1d", "#111514", "#cfd8ff"],
+    ];
+    const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    const mix = (a, b, k) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(",")})`; };
+    function palette() {
+      const d = new Date(), hr = d.getHours() + d.getMinutes() / 60;
+      let i = 0; while (KEYS[i + 1][0] <= hr) i++;
+      const a = KEYS[i], b = KEYS[i + 1], k = (hr - a[0]) / (b[0] - a[0]);
+      return { hr, c: a.slice(1).map((v, j) => mix(v, b[j + 1], k)) };
+    }
+    const stars = Array.from({ length: 70 }, () => [Math.random(), Math.random() * .55, Math.random() * .8 + .3]);
+
+    function size() {
+      W = Math.max(1, Math.round(cv.clientWidth * RES)); H = Math.max(1, Math.round(cv.clientHeight * RES));
+      cv.width = W; cv.height = H; draw(performance.now());
+    }
+    new ResizeObserver(size).observe(cv);
+
+    function dune(base, amp, freq, speed, t, phase, color) {
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W + 4; x += 4) {
+        const u = x / W * Math.PI * 2 * freq + phase + t * speed;
+        const y = base * H - amp * H * (Math.sin(u) * .6 + Math.sin(u * 2.3 + phase) * .25 + Math.sin(u * .5 - phase) * .15);
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+    }
+
+    function draw(now) {
+      if (!W) return;
+      const t = now / 1000, { hr, c } = palette();
+      const [top, bottom, far, mid, near, glow] = c;
+      const night = hr < 5.5 || hr > 19.5;
+
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, top); sky.addColorStop(.75, bottom);
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+      if (night) {
+        ctx.fillStyle = "#fff";
+        for (const [x, y, s] of stars) { ctx.globalAlpha = .25 + .2 * Math.sin(t * .4 + x * 40); ctx.fillRect(x * W, y * H, s, s); }
+        ctx.globalAlpha = 1;
+      }
+
+      // sun or moon: a soft glow that drifts very slowly
+      const gx = W * (.72 + .03 * Math.sin(t * .02)), gy = H * (.34 + .02 * Math.cos(t * .015));
+      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, H * .45);
+      g.addColorStop(0, glow); g.addColorStop(.06, glow); g.addColorStop(.07, "rgba(255,255,255,.18)"); g.addColorStop(1, "rgba(255,255,255,0)");
+      ctx.globalAlpha = night ? .35 : .55; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+
+      // haze band
+      const hz = ctx.createLinearGradient(0, H * .5, 0, H * .75);
+      hz.addColorStop(0, "rgba(255,255,255,0)"); hz.addColorStop(1, "rgba(255,255,255,.06)");
+      ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H);
+
+      dune(.66, .05, 1.1, .020, t, 0.0, far);
+      dune(.76, .06, 1.6, .035, t, 1.7, mid);
+      dune(.88, .07, 2.2, .060, t, 3.4, near);
+    }
+
+    function loop(now) {
+      requestAnimationFrame(loop);
+      if (!inComputer || document.hidden) return;
+      if (now - last < (reduce ? 60000 : 40)) return; // ~25 fps, or once a minute
+      last = now; draw(now);
+    }
+    requestAnimationFrame(loop);
+  })();
+
   /* ---------------- start ---------------- */
   if (location.hash) enterComputer(false);
 })();
