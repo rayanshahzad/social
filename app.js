@@ -165,7 +165,7 @@
         <div class="win-body"></div>
         <div class="resize" aria-hidden="true"></div>
       </section>`);
-    el.dataset.app = id;
+    el.dataset.win = id;
     el._onClose = onClose;
     el._spec = { w, h: hh, x, y };
     place(el);
@@ -209,7 +209,7 @@
   }
   function minimize(el) {
     el.classList.add("min");
-    el.addEventListener("animationend", () => { el.hidden = true; el.classList.remove("min"); }, { once: true });
+    setTimeout(() => { el.hidden = true; el.classList.remove("min"); }, 300);
   }
   function restore(el) { el.hidden = false; }
   function closeWindow(id) {
@@ -217,7 +217,7 @@
     wins.delete(id);
     el._onClose?.();
     el.classList.add("closing");
-    el.addEventListener("animationend", () => el.remove(), { once: true });
+    setTimeout(() => el.remove(), 200);
     paintDock();
   }
 
@@ -289,7 +289,7 @@
 
   document.addEventListener("click", (e) => {
     const t = e.target.closest("[data-note],[data-app],[data-open-note],[data-open-app]");
-    if (!t || t.classList.contains("dock-item") || !computer.contains(t)) return;
+    if (!t || t.classList.contains("dock-item") || t.classList.contains("win") || !computer.contains(t)) return;
     e.preventDefault();
     const note = t.dataset.note || t.dataset.openNote, app = t.dataset.app || t.dataset.openApp;
     if (note) openNote(note); else if (app) openApp(app);
@@ -507,7 +507,7 @@ I came across your portfolio and wanted to say hello.
   addEventListener("keydown", (e) => {
     if (!inComputer || e.key !== "Escape") return;
     const f = $(".win.focused", desktop);
-    if (f && !f.contains(document.activeElement)) closeWindow(f.dataset.app);
+    if (f && !f.contains(document.activeElement)) closeWindow(f.dataset.win);
   });
 
   /* ---------------- start ---------------- */
