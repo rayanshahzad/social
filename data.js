@@ -39,7 +39,7 @@ window.NOTES = [
       <p>I just finished my MSc in Technology Innovation and Entrepreneurship at KAUST. This summer I was in
       Shenzhen at Innox Academy, building hardware prototypes and the circuit boards inside them.</p>
       <p>Before that I spent almost two years at British American Tobacco as a Process Lead. My favourite win
-      there was a blend recipe change that cut tobacco waste by 46%.</p>
+      there was leading the touchless automation project of the primary manufacturing department.</p>
       <p>I like making physical things work, then measuring whether they do. Off the clock it's
       <a href="#" data-open-app="interests">squash, quiz nights and travel</a>.</p>
       <p>Always happy to meet people who are building something. <a href="#" data-open-app="mail">Say hi.</a></p>
