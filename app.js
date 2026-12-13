@@ -115,7 +115,20 @@
     if (deep.note) { openNote(deep.note); }
     else if (deep.app) { openApp(deep.app); }
     else if (!booted) { openNote("about"); }
+    if (!booted) setTimeout(showToast, 2200);
     booted = true;
+  }
+
+  /* little "Ask me anything" notification, once per visit */
+  function showToast() {
+    if (!inComputer || wins.has("ai")) return;
+    const t = h(`<button type="button" class="toast" aria-label="Open Ask Rayan">
+      <span class="ic ic-ai">${ICONS.ai}</span>
+      <span class="toast-t"><b>Ask Rayan</b><span>Ask me anything.</span></span><span class="toast-now">now</span></button>`);
+    t.addEventListener("click", () => { t.remove(); openApp("ai"); });
+    screen.append(t);
+    blip(1040, .06);
+    setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 400); }, 6500);
   }
   function parseHash() {
     const m = location.hash.match(/^#(note|app)=([\w-]+)/);
@@ -143,12 +156,8 @@
 
   function createWindow(id, { title, w, h: hh, x, y, body, onClose, cls = "" }) {
     if (wins.has(id)) { const el = wins.get(id); restore(el); focus(el); return el; }
-    const { W, H } = desktopSize();
-    const usableH = H - 70;
-    const ww = Math.round(Math.min(W * w.f, w.max || 9999)), wh = Math.round(Math.min(usableH * hh.f, hh.max || 9999));
-    const left = Math.round(Math.max(8, Math.min(W - ww - 8, W * x))), top = Math.round(Math.max(6, Math.min(usableH - wh, usableH * y)));
     const el = h(`
-      <section class="win ${cls}" role="dialog" aria-label="${esc(title)}" style="left:${left}px;top:${top}px;width:${ww}px;height:${wh}px">
+      <section class="win ${cls}" role="dialog" aria-label="${esc(title)}">
         <div class="titlebar">
           <div class="lights"><span class="r" title="Close" data-act="close"></span><span class="y" title="Minimize" data-act="min"></span><span class="g" title="Zoom" data-act="max"></span></div>
           <span class="wt">${esc(title)}</span>
@@ -158,6 +167,8 @@
       </section>`);
     el.dataset.app = id;
     el._onClose = onClose;
+    el._spec = { w, h: hh, x, y };
+    place(el);
     $(".win-body", el).append(body);
     desktop.append(el);
     wins.set(id, el);
@@ -175,6 +186,20 @@
     blip(720, .04);
     return el;
   }
+
+  /* size a window from its spec (fractions of the desktop), unless the visitor moved it */
+  function place(el) {
+    if (el._touched) return;
+    const { w, h: hh, x, y } = el._spec;
+    const { W, H } = desktopSize();
+    const usableH = Math.max(200, H - 70);
+    const ww = Math.round(Math.max(280, Math.min(W * w.f, w.max || 9999, W - 16)));
+    const wh = Math.round(Math.max(200, Math.min(usableH * hh.f, hh.max || 9999)));
+    el.style.width = ww + "px"; el.style.height = wh + "px";
+    el.style.left = Math.round(Math.max(8, Math.min(W - ww - 8, W * x))) + "px";
+    el.style.top = Math.round(Math.max(6, Math.min(usableH - wh, usableH * y))) + "px";
+  }
+  addEventListener("resize", () => wins.forEach(place));
 
   function focus(el) {
     if (el.classList.contains("focused") && +el.style.zIndex === zTop) return;
@@ -201,7 +226,7 @@
     let sx, sy, ox, oy, mode = null;
     const down = (m) => (e) => {
       if (e.target.dataset.act || el.classList.contains("max")) return;
-      mode = m; sx = e.clientX; sy = e.clientY;
+      mode = m; sx = e.clientX; sy = e.clientY; el._touched = true;
       ox = m === "move" ? el.offsetLeft : el.offsetWidth;
       oy = m === "move" ? el.offsetTop : el.offsetHeight;
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -231,7 +256,7 @@
   const ICONS = {
     notes: `<svg viewBox="0 0 24 24" fill="none" stroke="#b9b9b9" stroke-width="1.6" stroke-linecap="round"><path d="M4 6h16M4 11h16M4 16h11"/></svg>`,
     reel: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M10 9.2v5.6l4.8-2.8z" fill="#fff"/></svg>`,
-    map: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.3"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3.5 9h17M3.5 15h17"/></svg>`,
+    interests: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round"><ellipse cx="14.5" cy="8.5" rx="5" ry="6" transform="rotate(40 14.5 8.5)"/><path d="M11 13l-6.5 7"/><path d="M12 5l5 6M10.5 8l4.5 5M14 3.8l4.5 4.8" stroke-width=".8" opacity=".7"/><circle cx="6" cy="6" r="1.6" fill="#fff" stroke="none"/></svg>`,
     resume: `<svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h8l4 4v15H6z"/><path d="M14 2.5v4h4"/><path d="M9 11h6M9 14h6M9 17h4"/></svg>`,
     linkedin: `in`,
     mail: `<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>`,
@@ -241,20 +266,20 @@
   /* ---------------- apps ---------------- */
   const APPS = [
     { id: "notes", name: "Notes", open: () => openNote() },
+    { id: "interests", name: "Interests", open: openInterests },
     { id: "reel", name: "Reel", open: openReel },
-    { id: "map", name: "Places", open: openMap },
-    { id: "resume", name: "Resume", open: openResume },
-    { id: "linkedin", name: "LinkedIn", open: () => window.open(SITE.linkedin, "_blank", "noopener") },
+    { id: "linkedin", name: "LinkedIn", open: openLinkedIn },
     { id: "mail", name: "Mail", open: openMail },
     { id: "ai", name: "Ask Rayan", open: openAI },
+    { id: "resume", name: "Resume", open: openResume, hidden: true },
   ];
   function openApp(id) {
     const app = APPS.find((a) => a.id === id); if (!app) return;
     const item = $(`.dock-item[data-app="${id}"]`, dock);
-    if (item && !wins.has(id) && id !== "linkedin") { item.classList.remove("bounce"); void item.offsetWidth; item.classList.add("bounce"); }
+    if (item && !wins.has(id)) { item.classList.remove("bounce"); void item.offsetWidth; item.classList.add("bounce"); }
     app.open();
   }
-  APPS.forEach((a) => {
+  APPS.filter((a) => !a.hidden).forEach((a) => {
     const b = h(`<button type="button" class="dock-item" data-app="${a.id}" aria-label="${a.name}">
       <span class="ic ic-${a.id}">${ICONS[a.id]}</span><span class="lbl">${a.name}</span><span class="dot"></span></button>`);
     b.addEventListener("click", () => openApp(a.id));
@@ -286,7 +311,7 @@
         <aside class="notes-side" aria-label="Notes list"></aside>
         <div class="notes-body"><div class="note-date"></div><article class="note"></article></div>
       </div>`);
-      createWindow("notes", { title: "Notes", w: { f: .74, max: 980 }, h: { f: .92, max: 660 }, x: .03, y: .03, body, onClose: () => (notesApi = null) });
+      createWindow("notes", { title: "Notes", w: { f: .66, max: 860 }, h: { f: .9, max: 580 }, x: .05, y: .04, body, onClose: () => (notesApi = null) });
       notesApi = buildNotes(body);
     } else { const el = wins.get("notes"); restore(el); focus(el); }
     notesApi.select(noteId || notesApi.current || "about");
@@ -427,139 +452,55 @@ I came across your portfolio and wanted to say hello.
     return best ? best.a : AI.fallback;
   }
 
-  /* ---------------- Places globe ---------------- */
-  const loadScript = (src) => new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.append(s); });
-  let geoReady = null;
-  function loadGeo() {
-    geoReady = geoReady || (async () => {
-      if (!window.d3) await loadScript("https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js");
-      if (!window.topojson) await loadScript("https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js");
-      const world = await fetch("https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json").then((r) => r.json());
-      return topojson.feature(world, world.objects.countries);
-    })();
-    return geoReady;
-  }
-
-  function openMap() {
-    const countries = new Set(PLACES.map((p) => p.country)).size;
-    const body = h(`<div class="globe-app">
-      <h2>${countries} countries, ${PLACES.length} cities</h2>
-      <p class="sub">Where I've studied and worked.</p>
-      <p class="help">Drag to spin, scroll or pinch to zoom, tap a pin.</p>
-      <div class="globe-wrap"><canvas aria-label="Interactive globe"></canvas><div class="gcard"></div></div>
-      <ul class="places">${PLACES.map((p, i) => `<li><button type="button" data-i="${i}"><b>${esc(p.name)}, ${esc(p.country)}</b><span>${esc(p.what)}</span></button></li>`).join("")}</ul>
+  /* ---------------- Interests ---------------- */
+  const LINE_ICONS = {
+    squash: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><ellipse cx="19" cy="11" rx="6.5" ry="8" transform="rotate(40 19 11)"/><path d="M14.5 17.5L6 27"/><circle cx="8" cy="8" r="2"/></svg>`,
+    quiz: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 11a5 5 0 1 1 7 4.6c-1.3.6-2 1.6-2 3V20"/><circle cx="16" cy="25" r=".9" fill="currentColor"/></svg>`,
+    chip: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><rect x="9" y="9" width="14" height="14" rx="2"/><rect x="13" y="13" width="6" height="6"/><path d="M13 9V5M19 9V5M13 27v-4M19 27v-4M9 13H5M9 19H5M27 13h-4M27 19h-4"/></svg>`,
+    plane: `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18l24-9-6 16-5-6-6 4 1-6z"/><path d="M17 19l11-10"/></svg>`,
+  };
+  function openInterests() {
+    const I = INTERESTS;
+    const count = I.travel.reduce((n, c) => n + c.places.length, 0);
+    const body = h(`<div class="interests">
+      <h2>${esc(I.title)}</h2>
+      <ul class="int-list">
+        ${I.items.map((it) => `<li><span class="int-ic">${LINE_ICONS[it.icon] || ""}</span><span><b>${esc(it.name)}</b><i>${esc(it.text)}</i></span></li>`).join("")}
+        <li><span class="int-ic">${LINE_ICONS.plane}</span><span><b>Travel</b><i>${count} places so far.</i></span></li>
+      </ul>
+      ${I.travel.map((c) => `<div class="trip"><h4>${esc(c.country)}</h4><div class="tags">${c.places.map((p) => `<span>${esc(p)}</span>`).join("")}</div></div>`).join("")}
     </div>`);
-    let stop = () => {};
-    createWindow("map", { title: "Places", w: { f: .5, max: 600 }, h: { f: .96 }, x: .2, y: .02, body, onClose: () => stop() });
-    loadGeo().then((land) => { stop = globe(body, land); }).catch(() => {
-      $(".help", body).textContent = "Couldn't load the map right now. The list below still works.";
-    });
+    createWindow("interests", { title: "Interests", w: { f: .44, max: 520 }, h: { f: .9, max: 600 }, x: .3, y: .04, body });
   }
 
-  function globe(root, land) {
-    const canvas = $("canvas", root), ctx = canvas.getContext("2d"), card = $(".gcard", root);
-    const visited = new Set(VISITED);
-    const proj = d3.geoOrthographic().clipAngle(90).precision(.4);
-    const path = d3.geoPath(proj, ctx);
-    const grat = d3.geoGraticule10();
-    let size = 0, base = 1, zoom = 1, rot = [-70, -22, 0], idle = true, selected = -1, raf, lastInteract = 0, alive = true;
-
-    function resize() {
-      const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
-      size = r.width; canvas.width = size * dpr; canvas.height = size * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      base = size / 2 - 4; draw();
-    }
-    const ro = new ResizeObserver(resize); ro.observe(canvas);
-
-    function draw() {
-      if (!size) return;
-      proj.translate([size / 2, size / 2]).scale(base * zoom).rotate(rot);
-      ctx.clearRect(0, 0, size, size);
-      ctx.beginPath(); path({ type: "Sphere" }); ctx.fillStyle = "#0c0c0e"; ctx.fill();
-      ctx.beginPath(); path(grat); ctx.strokeStyle = "rgba(255,255,255,.06)"; ctx.lineWidth = .6; ctx.stroke();
-      for (const f of land.features) {
-        ctx.beginPath(); path(f);
-        ctx.fillStyle = visited.has(f.id) ? "#d8d8d8" : "#2a2a2e"; ctx.fill();
-        ctx.strokeStyle = visited.has(f.id) ? "#0c0c0e" : "rgba(255,255,255,.22)"; ctx.lineWidth = .5; ctx.stroke();
-      }
-      ctx.beginPath(); path({ type: "Sphere" }); ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1.2; ctx.stroke();
-      const center = [-rot[0], -rot[1]];
-      PLACES.forEach((p, i) => {
-        if (d3.geoDistance([p.lon, p.lat], center) > Math.PI / 2 - .05) return;
-        const [x, y] = proj([p.lon, p.lat]);
-        const on = i === selected;
-        ctx.beginPath(); ctx.arc(x, y, on ? 6 : 4, 0, 7); ctx.fillStyle = on ? "#f5c443" : "#fff"; ctx.fill();
-        ctx.lineWidth = 1.5; ctx.strokeStyle = "#0c0c0e"; ctx.stroke();
-        if (zoom > 2.2 || on) {
-          ctx.font = "600 11px Inter, sans-serif"; ctx.fillStyle = "#fff";
-          ctx.shadowColor = "#000"; ctx.shadowBlur = 4; ctx.fillText(p.name, x + 8, y + 4); ctx.shadowBlur = 0;
-        }
-      });
-    }
-    function loop() {
-      if (!alive) return;
-      if (idle && performance.now() - lastInteract > 2500) { rot[0] += .12; draw(); }
-      raf = requestAnimationFrame(loop);
-    }
-    loop();
-
-    function select(i, fly = true) {
-      selected = i; idle = false;
-      const p = PLACES[i];
-      card.innerHTML = `<b>${esc(p.name)}, ${esc(p.country)}</b>${esc(p.what)}`; card.classList.add("on");
-      if (!fly) { draw(); return; }
-      const r0 = rot.slice(), r1 = [-p.lon, -p.lat, 0], z0 = zoom, z1 = Math.max(zoom, 3.2);
-      const ir = d3.interpolate(r0, r1);
-      const t0 = performance.now();
-      const step = (t) => {
-        const k = Math.min(1, (t - t0) / 900), e = d3.easeCubicInOut(k);
-        rot = ir(e); zoom = z0 + (z1 - z0) * e; draw();
-        if (k < 1 && alive) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-      blip(840, .06);
-    }
-    $(".places", root).addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) select(+b.dataset.i); });
-
-    const pts = new Map(); let moved = 0, pinch0 = 0, zoomStart = 1;
-    canvas.addEventListener("pointerdown", (e) => {
-      canvas.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); moved = 0; lastInteract = performance.now();
-      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); zoomStart = zoom; }
-    });
-    canvas.addEventListener("pointermove", (e) => {
-      const p = pts.get(e.pointerId); if (!p) return;
-      const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-      lastInteract = performance.now();
-      if (pts.size === 2) {
-        const [a, b] = [...pts.values()];
-        zoom = Math.max(.9, Math.min(8, zoomStart * Math.hypot(a.x - b.x, a.y - b.y) / pinch0)); draw(); return;
-      }
-      moved += Math.abs(dx) + Math.abs(dy);
-      const k = 70 / (base * zoom) * 1.6;
-      rot[0] += dx * k; rot[1] = Math.max(-85, Math.min(85, rot[1] - dy * k)); draw();
-    });
-    const end = (e) => {
-      const wasTap = pts.size === 1 && moved < 6;
-      pts.delete(e.pointerId);
-      if (!wasTap) return;
-      const r = canvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, center = [-rot[0], -rot[1]];
-      let hit = -1, best = 14;
-      PLACES.forEach((p, i) => {
-        if (d3.geoDistance([p.lon, p.lat], center) > Math.PI / 2) return;
-        const [px, py] = proj([p.lon, p.lat]); const d = Math.hypot(px - x, py - y);
-        if (d < best) { best = d; hit = i; }
-      });
-      if (hit >= 0) select(hit, false); else { selected = -1; card.classList.remove("on"); draw(); }
-    };
-    canvas.addEventListener("pointerup", end);
-    canvas.addEventListener("pointercancel", (e) => pts.delete(e.pointerId));
-    canvas.addEventListener("wheel", (e) => {
-      e.preventDefault(); lastInteract = performance.now();
-      zoom = Math.max(.9, Math.min(8, zoom * Math.exp(-e.deltaY * .0015))); draw();
-    }, { passive: false });
-
-    return () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); };
+  /* ---------------- LinkedIn-style profile ---------------- */
+  function openLinkedIn() {
+    const initials = SITE.name.split(" ").map((w) => w[0]).join("").slice(0, 2);
+    const avatar = SITE.photo ? `<img src="${SITE.photo}" alt="${esc(SITE.name)}" />` : `<span>${esc(initials)}</span>`;
+    const banner = SITE.banner ? `style="background-image:url('${SITE.banner}')"` : "";
+    const body = h(`<div class="li">
+      <section class="li-card">
+        <div class="li-banner" ${banner}></div>
+        <div class="li-avatar">${avatar}</div>
+        <div class="li-main">
+          <h2>${esc(SITE.name)}</h2>
+          <p class="li-head">${esc(SITE.headline)}</p>
+          <p class="li-loc">${esc(SITE.location)} · <a href="#" data-open-app="mail">Contact info</a></p>
+          <div class="li-org"><img src="assets/logos/kaust.png" alt="" /><b>King Abdullah University of Science and Technology</b></div>
+          <div class="li-btns">
+            <a class="li-btn solid" href="${SITE.linkedin}" target="_blank" rel="noopener">Connect</a>
+            <a class="li-btn" href="#" data-open-app="mail">Message</a>
+          </div>
+        </div>
+      </section>
+      <section class="li-card li-cta">
+        <h3>Let's connect.</h3>
+        <p>Engineer at KAUST, ex BAT, building things on the side. Happy to talk.</p>
+        <a class="li-btn solid" href="${SITE.linkedin}" target="_blank" rel="noopener">Connect on LinkedIn</a>
+        <a class="li-link" href="#" data-open-app="resume">View resume</a>
+      </section>
+    </div>`);
+    createWindow("linkedin", { title: `${SITE.name} · LinkedIn`, w: { f: .56, max: 640 }, h: { f: .94, max: 640 }, x: .2, y: .03, body });
   }
 
   /* ---------------- keyboard ---------------- */
