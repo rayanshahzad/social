@@ -511,87 +511,123 @@ I came across your portfolio and wanted to say hello.
   });
 
   /* ---------------- moving wallpaper ----------------
-     Slow desert dunes; the sky follows the visitor's local time. */
+     Slow desert dunes, drawn at full screen resolution.
+     The sky follows the visitor's local time. */
   (function wallpaper() {
     const cv = $("#wallpaper"); if (!cv) return;
     const ctx = cv.getContext("2d");
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const RES = 1 / 3; // draw small, let CSS upscale: soft and cheap
-    let W = 0, H = 0, last = 0;
+    let W = 0, H = 0, R = 1, last = 0;
 
-    // [hour, skyTop, skyBottom, dune far, dune mid, dune near, glow]
+    // [hour, skyTop, skyBottom, dune far, dune mid, dune near, sun/moon]
     const KEYS = [
-      [0,  "#0e1317", "#222b2a", "#202726", "#181e1d", "#111514", "#cfd8ff"],
-      [5,  "#141a22", "#3a3a40", "#2b2c2f", "#212225", "#17181a", "#ffd2a8"],
-      [7,  "#2b3140", "#8f8170", "#5c544d", "#46403c", "#302c2a", "#ffd9a8"],
-      [10, "#2a383a", "#6c7764", "#5a5d4b", "#47493b", "#33352b", "#fff1d0"],
-      [16, "#2b373a", "#717863", "#5c5c4a", "#48473a", "#34332a", "#fff0cc"],
-      [18, "#292533", "#8a6853", "#5a4a42", "#433739", "#2e272a", "#ffb37a"],
-      [20, "#161a24", "#3b3a44", "#2c2b31", "#212026", "#17161a", "#d9e0ff"],
-      [24, "#0e1317", "#222b2a", "#202726", "#181e1d", "#111514", "#cfd8ff"],
+      [0,  "#0b1015", "#1f2829", "#2a3433", "#1f2726", "#151b1a", "#dfe6f5"],
+      [5,  "#121821", "#363840", "#2a2b2f", "#202125", "#161719", "#ffd6b0"],
+      [7,  "#2a3142", "#a08c78", "#655a50", "#4b433d", "#332d2a", "#ffe2b8"],
+      [10, "#2b3a3e", "#7a8470", "#61644f", "#4c4e3e", "#36382d", "#fff4dc"],
+      [16, "#2c393c", "#7f826a", "#63624e", "#4d4b3d", "#37352c", "#fff1d4"],
+      [18, "#2a2535", "#9a7058", "#5e4c43", "#45383a", "#2f272a", "#ffbf8a"],
+      [20, "#141823", "#393843", "#2b2a30", "#201f25", "#161519", "#e3e8f8"],
+      [24, "#0b1015", "#1f2829", "#2a3433", "#1f2726", "#151b1a", "#dfe6f5"],
     ];
     const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
-    const mix = (a, b, k) => { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * k)).join(",")})`; };
+    const lerp = (A, B, k) => A.map((v, i) => v + (B[i] - v) * k);
+    const rgb = (A, a = 1) => `rgba(${A.map(Math.round).join(",")},${a})`;
+    const tone = (A, k) => A.map((v) => (k > 0 ? v + (255 - v) * k : v * (1 + k)));
+    const KEYRGB = KEYS.map(([h, ...cs]) => [h, ...cs.map(hex)]);
+
     function palette() {
       const d = new Date(), hr = d.getHours() + d.getMinutes() / 60;
-      let i = 0; while (KEYS[i + 1][0] <= hr) i++;
-      const a = KEYS[i], b = KEYS[i + 1], k = (hr - a[0]) / (b[0] - a[0]);
-      return { hr, c: a.slice(1).map((v, j) => mix(v, b[j + 1], k)) };
+      let i = 0; while (KEYRGB[i + 1][0] <= hr) i++;
+      const a = KEYRGB[i], b = KEYRGB[i + 1], k = (hr - a[0]) / (b[0] - a[0]);
+      const night = hr < 5 || hr > 20.5 ? 1 : hr < 6.5 ? (6.5 - hr) / 1.5 : hr > 19 ? (hr - 19) / 1.5 : 0;
+      return { night, c: a.slice(1).map((v, j) => lerp(v, b[j + 1], k)) };
     }
-    const stars = Array.from({ length: 70 }, () => [Math.random(), Math.random() * .55, Math.random() * .8 + .3]);
+    const stars = Array.from({ length: 140 }, () => [Math.random(), Math.random() * .58, Math.random() * .9 + .35, Math.random() * 6.3]);
 
     function size() {
-      W = Math.max(1, Math.round(cv.clientWidth * RES)); H = Math.max(1, Math.round(cv.clientHeight * RES));
+      R = Math.min(window.devicePixelRatio || 1, 2);
+      W = Math.max(1, Math.round(cv.clientWidth * R)); H = Math.max(1, Math.round(cv.clientHeight * R));
       cv.width = W; cv.height = H; draw(performance.now());
     }
     new ResizeObserver(size).observe(cv);
 
-    function dune(base, amp, freq, speed, t, phase, color) {
+    function ridgeY(x, base, amp, freq, speed, t, phase) {
+      const u = x / W * Math.PI * 2 * freq + phase + t * speed;
+      return base * H - amp * H * (Math.sin(u) * .6 + Math.sin(u * 2.3 + phase) * .25 + Math.sin(u * .5 - phase) * .15);
+    }
+    function dune(base, amp, freq, speed, t, phase, col) {
+      const step = 2 * R, ys = [];
+      let top = H;
+      for (let x = 0; x <= W + step; x += step) { const y = ridgeY(x, base, amp, freq, speed, t, phase); ys.push(y); if (y < top) top = y; }
       ctx.beginPath(); ctx.moveTo(0, H);
-      for (let x = 0; x <= W + 4; x += 4) {
-        const u = x / W * Math.PI * 2 * freq + phase + t * speed;
-        const y = base * H - amp * H * (Math.sin(u) * .6 + Math.sin(u * 2.3 + phase) * .25 + Math.sin(u * .5 - phase) * .15);
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+      ys.forEach((y, i) => ctx.lineTo(i * step, y));
+      ctx.lineTo(W, H); ctx.closePath();
+      const g = ctx.createLinearGradient(0, top, 0, H);
+      g.addColorStop(0, rgb(tone(col, .12))); g.addColorStop(.3, rgb(col)); g.addColorStop(1, rgb(tone(col, -.4)));
+      ctx.fillStyle = g; ctx.fill();
+      // faint light along the crest
+      ctx.beginPath(); ys.forEach((y, i) => (i ? ctx.lineTo(i * step, y) : ctx.moveTo(0, y)));
+      ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 1.2 * R; ctx.stroke();
+    }
+    function haze(from, col, a) {
+      const g = ctx.createLinearGradient(0, from * H, 0, H);
+      g.addColorStop(0, rgb(col, 0)); g.addColorStop(.35, rgb(col, a)); g.addColorStop(1, rgb(col, a * .4));
+      ctx.fillStyle = g; ctx.fillRect(0, from * H, W, H);
     }
 
     function draw(now) {
       if (!W) return;
-      const t = now / 1000, { hr, c } = palette();
+      const t = now / 1000, { night, c } = palette();
       const [top, bottom, far, mid, near, glow] = c;
-      const night = hr < 5.5 || hr > 19.5;
 
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, top); sky.addColorStop(.75, bottom);
+      // sky
+      const sky = ctx.createLinearGradient(0, 0, 0, H * .8);
+      sky.addColorStop(0, rgb(top)); sky.addColorStop(.6, rgb(lerp(top, bottom, .65))); sky.addColorStop(1, rgb(bottom));
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
 
-      if (night) {
+      // stars
+      if (night > 0) {
         ctx.fillStyle = "#fff";
-        for (const [x, y, s] of stars) { ctx.globalAlpha = .25 + .2 * Math.sin(t * .4 + x * 40); ctx.fillRect(x * W, y * H, s, s); }
+        for (const [x, y, s, p] of stars) {
+          ctx.globalAlpha = night * (.3 + .25 * Math.sin(t * .6 + p));
+          ctx.beginPath(); ctx.arc(x * W, y * H, s * R * .7, 0, 6.3); ctx.fill();
+        }
         ctx.globalAlpha = 1;
       }
 
-      // sun or moon: a soft glow that drifts very slowly
-      const gx = W * (.72 + .03 * Math.sin(t * .02)), gy = H * (.34 + .02 * Math.cos(t * .015));
-      const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, H * .45);
-      g.addColorStop(0, glow); g.addColorStop(.06, glow); g.addColorStop(.07, "rgba(255,255,255,.18)"); g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.globalAlpha = night ? .35 : .55; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+      // sun or moon, drifting very slowly
+      const gx = W * (.72 + .025 * Math.sin(t * .02)), gy = H * (.3 + .015 * Math.cos(t * .017));
+      const rad = Math.min(W, H) * .032;
+      const halo = ctx.createRadialGradient(gx, gy, rad * .8, gx, gy, H * .55);
+      halo.addColorStop(0, rgb(glow, night ? .16 : .3)); halo.addColorStop(.25, rgb(glow, night ? .05 : .1)); halo.addColorStop(1, rgb(glow, 0));
+      ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
+      const disc = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+      disc.addColorStop(0, rgb(tone(glow, .3), night ? .9 : 1)); disc.addColorStop(.92, rgb(glow, night ? .85 : .95)); disc.addColorStop(1, rgb(glow, 0));
+      ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(gx, gy, rad, 0, 6.3); ctx.fill();
 
-      // haze band
-      const hz = ctx.createLinearGradient(0, H * .5, 0, H * .75);
-      hz.addColorStop(0, "rgba(255,255,255,0)"); hz.addColorStop(1, "rgba(255,255,255,.06)");
-      ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H);
+      // warm band along the horizon
+      const hb = ctx.createLinearGradient(0, H * .5, 0, H * .7);
+      hb.addColorStop(0, rgb(glow, 0)); hb.addColorStop(1, rgb(glow, night ? .03 : .09));
+      ctx.fillStyle = hb; ctx.fillRect(0, H * .5, W, H * .2);
 
-      dune(.66, .05, 1.1, .020, t, 0.0, far);
-      dune(.76, .06, 1.6, .035, t, 1.7, mid);
+      // dunes, back to front, with haze between for depth
+      dune(.64, .045, 1.1, .020, t, 0.0, far);
+      haze(.55, bottom, .35);
+      dune(.75, .06, 1.6, .035, t, 1.7, mid);
+      haze(.68, bottom, .18);
       dune(.88, .07, 2.2, .060, t, 3.4, near);
+
+      // soft vignette
+      const v = ctx.createRadialGradient(W / 2, H * .45, Math.min(W, H) * .3, W / 2, H * .45, Math.max(W, H) * .75);
+      v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.28)");
+      ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
     }
 
     function loop(now) {
       requestAnimationFrame(loop);
       if (!inComputer || document.hidden) return;
-      if (now - last < (reduce ? 60000 : 40)) return; // ~25 fps, or once a minute
+      if (now - last < (reduce ? 60000 : 33)) return; // ~30 fps, or once a minute
       last = now; draw(now);
     }
     requestAnimationFrame(loop);
