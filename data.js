@@ -12,7 +12,7 @@ window.SITE = {
   resume: "assets/Rayan_Shahzad_Resume.pdf",
   reel: "assets/reel.mp4",
   reelPoster: "assets/reel-poster.jpg",
-  photo: "",   // e.g. "assets/profile.jpg"; leave empty to show initials
+  photo: "assets/profile.jpg", // leave empty to show initials
   banner: "",  // e.g. "assets/banner.jpg"
 };
 
