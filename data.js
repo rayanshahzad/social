@@ -190,5 +190,5 @@ window.AI = {
     { k: ["contact", "email", "reach", "linkedin", "mail", "resume", "cv"],
       a: "Email is best: <a href='mailto:rayan.shahzad81@gmail.com'>rayan.shahzad81@gmail.com</a>. I'm also on <a href='https://www.linkedin.com/in/rayanshahzad' target='_blank' rel='noopener'>LinkedIn</a>." },
   ],
-  fallback: "Not sure about that one. Try asking about BAT, my projects or squash.",
+  fallback: "I don't have an answer for that one here. Get in touch over email to know more about me: <a href='mailto:rayan.shahzad81@gmail.com'>rayan.shahzad81@gmail.com</a>.",
 };
