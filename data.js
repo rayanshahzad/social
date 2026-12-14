@@ -159,8 +159,10 @@ window.INTERESTS = {
 /* ---------- "Ask Rayan" scripted assistant ---------- */
 window.AI = {
   intro: "Scripted answers from my resume. Ask away.",
-  suggestions: ["Tell me about yourself", "What are you up to now?", "What did you do at BAT?", "Squash?"],
+  suggestions: ["Tell me about yourself", "What are you up to now?", "Are you open to work?", "What did you do at BAT?", "Squash?"],
   answers: [
+    { k: ["open to work", "open to", "hire", "hiring", "job", "role", "available", "opportunit", "work with", "work together", "looking for"],
+      a: "Yes, I'm open to work. Always up for building stuff, so if you're working on something in manufacturing or hardware, I'd like to hear about it. Email is best: <a href='mailto:rayan.shahzad81@gmail.com'>rayan.shahzad81@gmail.com</a>." },
     { k: ["yourself", "who are you", "about you", "introduce", "background", "hi", "hello", "hey"],
       a: "I'm Rayan, a mechanical engineer and KAUST grad. Right now I'm building Elexint. Before that, process lead at BAT and hardware prototyping in Shenzhen." },
     { k: ["now", "up to", "working on", "current", "these days"],
@@ -185,7 +187,7 @@ window.AI = {
       a: "MSc at KAUST and a BSc in Mechanical Engineering from UET Lahore." },
     { k: ["alif", "nonprofit", "volunteer", "mentor"],
       a: "I started Alif Nagri, a nonprofit with 130+ volunteers, and I mentor founders at Madinah Tech Cultivator." },
-    { k: ["contact", "email", "reach", "linkedin", "mail", "hire", "job", "resume", "cv"],
+    { k: ["contact", "email", "reach", "linkedin", "mail", "resume", "cv"],
       a: "Email is best: <a href='mailto:rayan.shahzad81@gmail.com'>rayan.shahzad81@gmail.com</a>. I'm also on <a href='https://www.linkedin.com/in/rayanshahzad' target='_blank' rel='noopener'>LinkedIn</a>." },
   ],
   fallback: "Not sure about that one. Try asking about BAT, my projects or squash.",
